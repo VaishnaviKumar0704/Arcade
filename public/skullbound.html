@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skullbound</title>
+  <style>
+    :root {
+      --bg1: #0d0b16;
+      --bg2: #1b1630;
+      --panel: rgba(13, 11, 22, 0.9);
+      --accent: #84f6ff;
+      --accent2: #e2a7ff;
+      --stone1: #7b8097;
+      --stone2: #3b3e50;
+      --good: #93ff9b;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, var(--bg2), var(--bg1));
+      color: white;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #gameWrap {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 14px;
+      padding: 14px;
+    }
+
+    #ui {
+      background: var(--panel);
+      border: 2px solid #4f4c7a;
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.34);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      color: var(--accent);
+      text-shadow: 0 0 12px rgba(132,246,255,0.24);
+    }
+
+    .sub {
+      color: #d7d3f4;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .label {
+      font-size: 12px;
+      text-transform: uppercase;
+      opacity: 0.75;
+      letter-spacing: 1.3px;
+      margin-bottom: 6px;
+    }
+
+    .value {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      background: linear-gradient(180deg, #4e5c98, #2f3560);
+      color: white;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+    }
+
+    button.secondary { background: linear-gradient(180deg, #725299, #4c3366); }
+    button.gold { background: linear-gradient(180deg, #a27b1d, #6f5312); color: #fff9df; }
+
+    #canvasWrap {
+      position: relative;
+      border-radius: 22px;
+      padding: 10px;
+      border: 2px solid #4f4c7a;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.34);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #23173d 0%, #191327 58%, #110f18 100%);
+    }
+
+    #overlay {
+      position: absolute;
+      inset: 10px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(7, 8, 14, 0.52);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      text-align: center;
+      padding: 24px;
+    }
+
+    #overlay.show { opacity: 1; }
+
+    #overlayCard {
+      max-width: 700px;
+      padding: 24px;
+      border-radius: 22px;
+      background: rgba(17, 14, 28, 0.94);
+      border: 2px solid rgba(255,255,255,0.09);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+
+    #overlayTitle {
+      font-size: 34px;
+      font-weight: 900;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    #overlayText {
+      font-size: 17px;
+      line-height: 1.55;
+      color: #efeafd;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .tiny { font-size: 12px; opacity: 0.8; line-height: 1.45; }
+
+    @media (max-width: 980px) {
+      #gameWrap {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      #ui { max-height: 38vh; }
+    }
+  </style>
+</head>
+<body>
+  <div id="gameWrap">
+    <aside id="ui">
+      <div>
+        <h1>Skullbound</h1>
+        <div class="sub">
+          Draw a square over glowing rune blocks to rotate them and reunite the skull with its body.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">Level</div>
+        <div class="value" id="levelText">1 / 5</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Status</div>
+        <div id="goalText">Get the skull to the body.</div>
+      </div>
+
+      <div class="card">
+        <div class="label">How to play</div>
+        <div class="sub">
+          Move: <span class="kbd">←</span> <span class="kbd">→</span> or <span class="kbd">A</span> <span class="kbd">D</span><br>
+          Jump: <span class="kbd">↑</span> / <span class="kbd">W</span> / <span class="kbd">Space</span><br>
+          Rotate blocks: <span class="kbd">Draw a square</span> with your mouse<br>
+          Restart: <span class="kbd">R</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="startBtn">Start / Resume</button>
+        <button class="secondary" id="restartBtn">Restart Level</button>
+        <button class="gold" id="nextBtn">Next Level</button>
+        <button class="secondary" id="muteBtn">Mute: Off</button>
+      </div>
+
+      <div class="card tiny" id="levelHint">Click Start to begin.</div>
+    </aside>
+
+    <main id="canvasWrap">
+      <canvas id="game"></canvas>
+      <div id="overlay" class="show">
+        <div id="overlayCard">
+          <div id="overlayTitle">Skullbound</div>
+          <div id="overlayText">
+            Draw a square over a glowing block to rotate it 90°.<br><br>
+            Reach the glowing skeleton body to finish the level.
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+      const overlay = document.getElementById("overlay");
+      const overlayTitle = document.getElementById("overlayTitle");
+      const overlayText = document.getElementById("overlayText");
+      const levelText = document.getElementById("levelText");
+      const goalText = document.getElementById("goalText");
+      const levelHint = document.getElementById("levelHint");
+      const startBtn = document.getElementById("startBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const muteBtn = document.getElementById("muteBtn");
+
+      let W = 1280;
+      let H = 720;
+      let muted = false;
+      let running = false;
+      let currentLevel = 0;
+      let currentLevelData = null;
+      let lastTime = 0;
+
+      const GRAVITY = 2300;
+      const FRICTION = 0.84;
+      const MAX_SPEED_X = 370;
+      const JUMP_SPEED = -760;
+
+      const keys = {};
+      const particles = [];
+      const ambientFlames = [];
+      const movingPlatforms = [];
+      const hazards = [];
+      const stars = [];
+      const blocks = [];
+
+      let player = null;
+      let bodyGoal = null;
+
+      const mouse = { x: 0, y: 0, down: false, startX: 0, startY: 0, endX: 0, endY: 0 };
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        W = Math.floor(rect.width - 20);
+        H = Math.floor(rect.height - 20);
+        canvas.width = W;
+        canvas.height = H;
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      }
+      function tone(freq = 440, duration = 0.08, type = "sine", volume = 0.03, slide = 0) {
+        if (muted) return;
+        ensureAudio();
+        const t0 = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        if (slide) osc.frequency.linearRampToValueAtTime(freq + slide, t0 + duration);
+        gain.gain.setValueAtTime(volume, t0);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + duration);
+      }
+      function chord(notes, dur = 0.18, type = "triangle", vol = 0.022) {
+        notes.forEach((n, i) => setTimeout(() => tone(n, dur, type, vol), i * 18));
+      }
+      const playJump = () => tone(420, 0.09, "triangle", 0.04, 80);
+      const playLand = () => tone(180, 0.05, "square", 0.025, -25);
+      const playRotate = () => chord([280, 360, 500], 0.11, "triangle", 0.018);
+      const playDeath = () => chord([210, 160, 110], 0.22, "sawtooth", 0.025);
+      const playWin = () => chord([392, 494, 587, 784], 0.2, "triangle", 0.025);
+      const playStep = () => tone(95 + Math.random() * 20, 0.03, "square", 0.012);
+
+      const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+      const rectsOverlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+      function addParticle(x, y, color, vx = 0, vy = 0, life = 0.5, size = 4, glow = 12) {
+        particles.push({ x, y, vx, vy, life, maxLife: life, size, color, glow });
+      }
+
+      function resetWorldArrays() {
+        particles.length = 0;
+        ambientFlames.length = 0;
+        movingPlatforms.length = 0;
+        hazards.length = 0;
+        stars.length = 0;
+        blocks.length = 0;
+      }
+
+      function makeStars() {
+        for (let i = 0; i < 42; i++) {
+          stars.push({
+            x: Math.random() * W,
+            y: Math.random() * (H * 0.55),
+            r: Math.random() * 2 + 1,
+            t: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function addAmbient() {
+        for (let i = 0; i < 18; i++) {
+          ambientFlames.push({
+            x: Math.random() * W,
+            y: H - 80 - Math.random() * 260,
+            a: Math.random() * Math.PI * 2,
+            s: 16 + Math.random() * 20,
+            hue: Math.random() > 0.5 ? "132,246,255" : "226,167,255"
+          });
+        }
+      }
+
+      function makePlayer(px, py) {
+        return {
+          x: px, y: py, w: 38, h: 44,
+          vx: 0, vy: 0,
+          onGround: false,
+          prevOnGround: false,
+          facing: 1,
+          bob: 0,
+          eye: 0,
+          walkCycle: 0,
+          respawnX: px,
+          respawnY: py,
+          stepTimer: 0,
+          dead: false,
+          standingOn: null
+        };
+      }
+
+      function makeGoal(x, y) {
+        return { x, y, w: 48, h: 72, pulse: 0 };
+      }
+
+      function makeHazard(x, y, w, h, type = "spikes") {
+        hazards.push({ x, y, w, h, type, t: Math.random() * 10 });
+      }
+
+      function makeMovingPlatform(x, y, w, h, dx = 0, dy = 0, speed = 1.2) {
+        const p = {
+          x, y, w, h,
+          ox: x, oy: y,
+          dx, dy,
+          speed,
+          t: Math.random() * Math.PI * 2,
+          prevX: x,
+          prevY: y
+        };
+        movingPlatforms.push(p);
+        return p;
+      }
+
+      function makeBlock(x, y, size = 128, config = {}) {
+        const block = {
+          x, y, size,
+          angleIndex: config.angleIndex || 0,
+          spinning: 0,
+          glow: Math.random() * 10,
+          walls: config.walls || [],
+          platform: config.platform || null
+        };
+        blocks.push(block);
+        return block;
+      }
+
+      function rotatePoint(px, py, cx, cy, angle) {
+        const s = Math.sin(angle), c = Math.cos(angle);
+        const dx = px - cx, dy = py - cy;
+        return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c };
+      }
+
+      function transformRectInBlock(block, r) {
+        const angle = block.angleIndex * Math.PI / 2;
+        const cx = block.x + block.size / 2;
+        const cy = block.y + block.size / 2;
+        const pts = [
+          rotatePoint(block.x + r.x, block.y + r.y, cx, cy, angle),
+          rotatePoint(block.x + r.x + r.w, block.y + r.y, cx, cy, angle),
+          rotatePoint(block.x + r.x + r.w, block.y + r.y + r.h, cx, cy, angle),
+          rotatePoint(block.x + r.x, block.y + r.y + r.h, cx, cy, angle),
+        ];
+        const xs = pts.map(p => p.x);
+        const ys = pts.map(p => p.y);
+        return {
+          x: Math.min(...xs),
+          y: Math.min(...ys),
+          w: Math.max(...xs) - Math.min(...xs),
+          h: Math.max(...ys) - Math.min(...ys)
+        };
+      }
+
+      function getSolidRects() {
+        const solids = [];
+        currentLevelData.solids.forEach(r => solids.push({ ...r, source: "static" }));
+        movingPlatforms.forEach(p => solids.push({ x: p.x, y: p.y, w: p.w, h: p.h, source: "moving", ref: p }));
+        blocks.forEach(block => {
+          block.walls.forEach(r => solids.push({ ...transformRectInBlock(block, r), source: "block", ref: block }));
+        });
+        return solids;
+      }
+
+      const levels = [
+        {
+          title: "Level 1 - Broken Halls",
+          intro: "Draw a square over the glowing rune block to rotate its stone walkway.",
+          hint: "Use the rune block to make a path.",
+          spawn: { x: 120, y: 530 },
+          goal: { x: 1010, y: 485 },
+          solids: [
+            { x: 0, y: 650, w: 1280, h: 70 },
+            { x: 0, y: 0, w: 32, h: 720 },
+            { x: 1248, y: 0, w: 32, h: 720 },
+            { x: 70, y: 580, w: 200, h: 18 },
+            { x: 970, y: 560, w: 170, h: 18 },
+            { x: 910, y: 400, w: 230, h: 18 },
+          ],
+          hazards: [
+            { x: 390, y: 638, w: 140, h: 12, type: "spikes" },
+            { x: 620, y: 638, w: 120, h: 12, type: "spikes" }
+          ],
+          blocks: [
+            { x: 450, y: 470, size: 128, angleIndex: 0, walls: [{ x: 20, y: 54, w: 88, h: 20 }] }
+          ]
+        },
+        {
+          title: "Level 2 - Lift of Bones",
+          intro: "Ride the moving platform. It now carries the skull properly.",
+          hint: "Wait, land, then ride upward.",
+          spawn: { x: 90, y: 520 },
+          goal: { x: 1080, y: 175 },
+          solids: [
+            { x: 0, y: 650, w: 1280, h: 70 },
+            { x: 0, y: 0, w: 32, h: 720 },
+            { x: 1248, y: 0, w: 32, h: 720 },
+            { x: 60, y: 570, w: 220, h: 18 },
+            { x: 420, y: 560, w: 130, h: 18 },
+            { x: 860, y: 430, w: 160, h: 18 },
+            { x: 980, y: 250, w: 180, h: 18 }
+          ],
+          hazards: [
+            { x: 280, y: 646, w: 560, h: 14, type: "acid" }
+          ],
+          blocks: [
+            {
+              x: 520, y: 360, size: 128, angleIndex: 1,
+              walls: [
+                { x: 54, y: 12, w: 20, h: 104 },
+                { x: 16, y: 84, w: 60, h: 18 }
+              ],
+              platform: { x: 680, y: 470, w: 120, h: 18, dx: 0, dy: 150, speed: 1.2 }
+            }
+          ]
+        },
+        {
+          title: "Level 3 - Clockwork Teeth",
+          intro: "Avoid the saws and use both rune blocks.",
+          hint: "Rotate left block first.",
+          spawn: { x: 96, y: 290 },
+          goal: { x: 1130, y: 495 },
+          solids: [
+            { x: 0, y: 650, w: 1280, h: 70 },
+            { x: 0, y: 0, w: 32, h: 720 },
+            { x: 1248, y: 0, w: 32, h: 720 },
+            { x: 50, y: 340, w: 180, h: 18 },
+            { x: 325, y: 430, w: 140, h: 18 },
+            { x: 820, y: 365, w: 130, h: 18 },
+            { x: 1040, y: 570, w: 150, h: 18 }
+          ],
+          hazards: [
+            { x: 520, y: 590, w: 230, h: 12, type: "spikes" },
+            { x: 580, y: 310, w: 70, h: 70, type: "saw" },
+            { x: 690, y: 250, w: 70, h: 70, type: "saw" }
+          ],
+          blocks: [
+            { x: 240, y: 320, size: 128, angleIndex: 0, walls: [{ x: 20, y: 54, w: 88, h: 20 }] },
+            { x: 890, y: 430, size: 128, angleIndex: 1, walls: [{ x: 54, y: 20, w: 20, h: 88 }] }
+          ]
+        },
+        {
+          title: "Level 4 - The Hollow Tower",
+          intro: "Climb upward and cross the bridge.",
+          hint: "Ride platforms all the way.",
+          spawn: { x: 84, y: 582 },
+          goal: { x: 1065, y: 78 },
+          solids: [
+            { x: 0, y: 650, w: 1280, h: 70 },
+            { x: 0, y: 0, w: 32, h: 720 },
+            { x: 1248, y: 0, w: 32, h: 720 },
+            { x: 40, y: 610, w: 170, h: 18 },
+            { x: 250, y: 520, w: 130, h: 18 },
+            { x: 420, y: 410, w: 130, h: 18 },
+            { x: 640, y: 300, w: 140, h: 18 },
+            { x: 1020, y: 120, w: 150, h: 18 }
+          ],
+          hazards: [
+            { x: 845, y: 646, w: 160, h: 14, type: "acid" }
+          ],
+          platforms: [
+            { x: 520, y: 480, w: 100, h: 18, dx: 140, dy: 0, speed: 1.4 },
+            { x: 830, y: 210, w: 100, h: 18, dx: 0, dy: 120, speed: 1.2 }
+          ],
+          blocks: [
+            { x: 770, y: 360, size: 128, angleIndex: 1, walls: [{ x: 54, y: 8, w: 20, h: 112 }, { x: 18, y: 90, w: 90, h: 18 }] }
+          ]
+        },
+        {
+          title: "Level 5 - Reunion Chamber",
+          intro: "Final chamber. Use everything.",
+          hint: "Stay calm and rotate in order.",
+          spawn: { x: 100, y: 560 },
+          goal: { x: 1110, y: 120 },
+          solids: [
+            { x: 0, y: 650, w: 1280, h: 70 },
+            { x: 0, y: 0, w: 32, h: 720 },
+            { x: 1248, y: 0, w: 32, h: 720 },
+            { x: 40, y: 600, w: 160, h: 18 },
+            { x: 305, y: 530, w: 120, h: 18 },
+            { x: 610, y: 470, w: 120, h: 18 },
+            { x: 860, y: 350, w: 120, h: 18 },
+            { x: 1040, y: 160, w: 150, h: 18 }
+          ],
+          hazards: [
+            { x: 215, y: 646, w: 90, h: 14, type: "spikes" },
+            { x: 430, y: 646, w: 150, h: 14, type: "acid" },
+            { x: 740, y: 646, w: 160, h: 14, type: "spikes" },
+            { x: 920, y: 250, w: 70, h: 70, type: "saw" }
+          ],
+          platforms: [
+            { x: 470, y: 560, w: 110, h: 18, dx: 130, dy: 0, speed: 1.4 },
+            { x: 770, y: 420, w: 110, h: 18, dx: 0, dy: 130, speed: 1.25 }
+          ],
+          blocks: [
+            { x: 250, y: 420, size: 128, angleIndex: 0, walls: [{ x: 16, y: 84, w: 96, h: 18 }] },
+            { x: 610, y: 290, size: 128, angleIndex: 1, walls: [{ x: 54, y: 10, w: 20, h: 108 }] },
+            { x: 970, y: 430, size: 128, angleIndex: 2, walls: [{ x: 18, y: 22, w: 92, h: 18 }, { x: 54, y: 22, w: 20, h: 88 }] }
+          ]
+        }
+      ];
+
+      function createLevel(data) {
+        const level = {
+          title: data.title,
+          intro: data.intro,
+          hint: data.hint,
+          goalText: "Get the skull to the body.",
+          spawn: data.spawn,
+          goal: data.goal,
+          solids: data.solids.map(r => ({ ...r }))
+        };
+
+        data.hazards?.forEach(h => makeHazard(h.x, h.y, h.w, h.h, h.type));
+        data.platforms?.forEach(p => makeMovingPlatform(p.x, p.y, p.w, p.h, p.dx, p.dy, p.speed));
+
+        data.blocks?.forEach(b => {
+          const plat = b.platform
+            ? makeMovingPlatform(b.platform.x, b.platform.y, b.platform.w, b.platform.h, b.platform.dx, b.platform.dy, b.platform.speed)
+            : null;
+          makeBlock(b.x, b.y, b.size, { walls: b.walls, angleIndex: b.angleIndex || 0, platform: plat });
+        });
+
+        return level;
+      }
+
+      function loadLevel(index) {
+        currentLevel = index;
+        resetWorldArrays();
+        makeStars();
+        addAmbient();
+        currentLevelData = createLevel(levels[index]);
+        player = makePlayer(currentLevelData.spawn.x, currentLevelData.spawn.y);
+        bodyGoal = makeGoal(currentLevelData.goal.x, currentLevelData.goal.y);
+        levelText.textContent = `${index + 1} / ${levels.length}`;
+        goalText.textContent = currentLevelData.goalText;
+        levelHint.textContent = currentLevelData.hint;
+        showOverlay(currentLevelData.title, currentLevelData.intro);
+      }
+
+      function showOverlay(title, text) {
+        overlayTitle.textContent = title;
+        overlayText.innerHTML = text;
+        overlay.classList.add("show");
+        running = false;
+      }
+
+      function hideOverlay() {
+        overlay.classList.remove("show");
+        running = true;
+        ensureAudio();
+      }
+
+      function restartLevel() {
+        loadLevel(currentLevel);
+      }
+
+      function killPlayer() {
+        if (player.dead) return;
+        player.dead = true;
+        player.standingOn = null;
+        playDeath();
+
+        for (let i = 0; i < 18; i++) {
+          addParticle(
+            player.x + player.w / 2,
+            player.y + player.h / 2,
+            "255,109,140",
+            (Math.random() - 0.5) * 240,
+            (Math.random() - 0.5) * 240,
+            0.8,
+            5 + Math.random() * 5,
+            18
+          );
+        }
+
+        setTimeout(() => {
+          player.x = player.respawnX;
+          player.y = player.respawnY;
+          player.vx = 0;
+          player.vy = 0;
+          player.dead = false;
+          player.onGround = false;
+          player.standingOn = null;
+        }, 450);
+      }
+
+      function winLevel() {
+        playWin();
+
+        for (let i = 0; i < 24; i++) {
+          addParticle(
+            bodyGoal.x + bodyGoal.w / 2,
+            bodyGoal.y + 20,
+            "147,255,155",
+            (Math.random() - 0.5) * 260,
+            (Math.random() - 0.5) * 220,
+            1,
+            5 + Math.random() * 5,
+            20
+          );
+        }
+
+        if (currentLevel < levels.length - 1) {
+          showOverlay("Level Complete!", "Press Start / Resume for the next level.");
+          setTimeout(() => loadLevel(currentLevel + 1), 800);
+        } else {
+          showOverlay("You Won!", "The skull rejoins the body. All 5 levels cleared.");
+        }
+      }
+
+      function handleInput(dt) {
+        if (player.dead) return;
+
+        const left = keys["ArrowLeft"] || keys["a"] || keys["A"];
+        const right = keys["ArrowRight"] || keys["d"] || keys["D"];
+        const jump = keys["ArrowUp"] || keys["w"] || keys["W"] || keys[" "];
+
+        if (left) {
+          player.vx -= 1400 * dt;
+          player.facing = -1;
+        }
+        if (right) {
+          player.vx += 1400 * dt;
+          player.facing = 1;
+        }
+
+        if (!left && !right) player.vx *= FRICTION;
+        player.vx = clamp(player.vx, -MAX_SPEED_X, MAX_SPEED_X);
+
+        if (jump && player.onGround) {
+          player.vy = JUMP_SPEED;
+          player.onGround = false;
+          player.standingOn = null;
+          playJump();
+
+          for (let i = 0; i < 7; i++) {
+            addParticle(
+              player.x + player.w / 2,
+              player.y + player.h,
+              "245,243,239",
+              (Math.random() - 0.5) * 180,
+              -Math.random() * 120,
+              0.35,
+              3 + Math.random() * 3,
+              10
+            );
+          }
+        }
+      }
+
+      function movePlatforms(dt) {
+        movingPlatforms.forEach((p) => {
+          p.prevX = p.x;
+          p.prevY = p.y;
+          p.t += dt * p.speed;
+          p.x = p.ox + Math.sin(p.t) * p.dx;
+          p.y = p.oy + Math.sin(p.t) * p.dy;
+        });
+      }
+
+      function carryPlayerWithPlatform() {
+        if (!player.standingOn) return;
+        const p = player.standingOn;
+
+        player.x += p.x - p.prevX;
+        player.y += p.y - p.prevY;
+
+        const stillOnTop =
+          player.x + player.w > p.x + 2 &&
+          player.x < p.x + p.w - 2 &&
+          Math.abs((player.y + player.h) - p.y) <= 14;
+
+        if (stillOnTop) {
+          player.y = p.y - player.h;
+          player.onGround = true;
+        } else {
+          player.standingOn = null;
+        }
+      }
+
+      function resolveCollisions(dt) {
+        const solids = getSolidRects();
+
+        player.prevOnGround = player.onGround;
+        player.onGround = false;
+
+        const prevY = player.y;
+
+        // X
+        player.x += player.vx * dt;
+        let pr = { x: player.x, y: player.y, w: player.w, h: player.h };
+
+        solids.forEach((s) => {
+          if (rectsOverlap(pr, s)) {
+            if (player.vx > 0) player.x = s.x - player.w;
+            else if (player.vx < 0) player.x = s.x + s.w;
+            player.vx = 0;
+            pr.x = player.x;
+          }
+        });
+
+        // Y
+        player.y += player.vy * dt;
+        pr = { x: player.x, y: player.y, w: player.w, h: player.h };
+
+        let landedPlatform = null;
+
+        solids.forEach((s) => {
+          if (!rectsOverlap(pr, s)) return;
+
+          const prevBottom = prevY + player.h;
+          const currBottom = player.y + player.h;
+          const top = s.y;
+
+          // landing from above
+          if (player.vy >= 0 && prevBottom <= top + 14 && currBottom >= top) {
+            player.y = top - player.h;
+            player.vy = 0;
+            player.onGround = true;
+            if (s.source === "moving") landedPlatform = s.ref;
+            pr.y = player.y;
+            return;
+          }
+
+          // hitting underside
+          if (player.vy < 0) {
+            player.y = s.y + s.h;
+            player.vy = 0;
+            pr.y = player.y;
+          }
+        });
+
+        if (landedPlatform) player.standingOn = landedPlatform;
+        else if (player.onGround) player.standingOn = null;
+
+        if (!player.prevOnGround && player.onGround) playLand();
+
+        if (player.onGround && Math.abs(player.vx) > 35) {
+          player.stepTimer += dt;
+          if (player.stepTimer > 0.22) {
+            player.stepTimer = 0;
+            playStep();
+          }
+        } else {
+          player.stepTimer = 0;
+        }
+      }
+
+      function updateHazards(dt) {
+        hazards.forEach(h => {
+          h.t += dt;
+          if (rectsOverlap({ x: player.x, y: player.y, w: player.w, h: player.h }, h)) killPlayer();
+        });
+
+        if (player.y > H + 100 || player.x < -100 || player.x > W + 100) killPlayer();
+      }
+
+      function updatePlayer(dt) {
+        if (player.dead) return;
+
+        movePlatforms(dt);
+        carryPlayerWithPlatform();
+        handleInput(dt);
+
+        player.vy += GRAVITY * dt;
+        resolveCollisions(dt);
+        updateHazards(dt);
+
+        player.bob += dt * (player.onGround ? Math.abs(player.vx) * 0.02 : 4);
+        player.walkCycle += dt * Math.abs(player.vx) * 0.03;
+        player.eye += dt * 2.4;
+
+        const nearGoal = rectsOverlap(
+          { x: player.x, y: player.y, w: player.w, h: player.h },
+          { x: bodyGoal.x, y: bodyGoal.y, w: bodyGoal.w, h: bodyGoal.h }
+        );
+
+        if (nearGoal) winLevel();
+      }
+
+      function updateParticles(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 220 * dt;
+          p.vx *= 0.98;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+      }
+
+      function updateAmbient(dt) {
+        ambientFlames.forEach(f => {
+          f.a += dt * (0.7 + f.s * 0.02);
+          f.y += Math.sin(f.a) * 0.35;
+          f.x += Math.cos(f.a * 0.7) * 0.18;
+        });
+
+        bodyGoal.pulse += dt * 2.8;
+
+        blocks.forEach(b => {
+          b.glow += dt * 2;
+          if (b.spinning > 0) b.spinning = Math.max(0, b.spinning - dt * 3);
+
+          if (b.platform) {
+            const vertical = b.angleIndex % 2 === 1;
+            b.platform.dx = vertical ? 0 : Math.max(60, Math.abs(b.platform.dx || 140));
+            b.platform.dy = vertical ? Math.max(70, Math.abs(b.platform.dy || 120)) : 0;
+          }
+        });
+      }
+
+      function rotateBlock(block) {
+        block.angleIndex = (block.angleIndex + 1) % 4;
+        block.spinning = 1;
+        playRotate();
+
+        for (let i = 0; i < 16; i++) {
+          addParticle(
+            block.x + block.size / 2,
+            block.y + block.size / 2,
+            "132,246,255",
+            (Math.random() - 0.5) * 280,
+            (Math.random() - 0.5) * 280,
+            0.65,
+            4 + Math.random() * 4,
+            14
+          );
+        }
+      }
+
+      function tryGestureRotate() {
+        const x1 = mouse.startX, y1 = mouse.startY, x2 = mouse.endX, y2 = mouse.endY;
+        const minX = Math.min(x1, x2), minY = Math.min(y1, y2);
+        const maxX = Math.max(x1, x2), maxY = Math.max(y1, y2);
+        const w = maxX - minX, h = maxY - minY;
+
+        if (w < 32 || h < 32) return;
+        if (Math.abs(w - h) > 100) return;
+
+        blocks.forEach(block => {
+          if (minX <= block.x + block.size && maxX >= block.x && minY <= block.y + block.size && maxY >= block.y) {
+            rotateBlock(block);
+          }
+        });
+      }
+
+      function drawBackground() {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, "#23173d");
+        g.addColorStop(0.55, "#191327");
+        g.addColorStop(1, "#110f18");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        stars.forEach(s => {
+          s.t += 0.015;
+          const alpha = 0.3 + Math.sin(s.t) * 0.25;
+          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        for (let i = 0; i < 4; i++) {
+          const fogX = (i + 1) * (W / 5);
+          const fogY = H - 140 - i * 20;
+          const fog = ctx.createRadialGradient(fogX, fogY, 20, fogX, fogY, 180);
+          fog.addColorStop(0, "rgba(180,220,255,0.06)");
+          fog.addColorStop(1, "rgba(180,220,255,0)");
+          ctx.fillStyle = fog;
+          ctx.beginPath();
+          ctx.arc(fogX, fogY, 180, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = "rgba(0,0,0,0.16)";
+        for (let i = 0; i < 7; i++) {
+          ctx.beginPath();
+          const y = 530 + i * 16;
+          ctx.moveTo(0, y);
+          for (let x = 0; x <= W; x += 80) ctx.lineTo(x, y + Math.sin((x * 0.008) + i) * 12);
+          ctx.lineTo(W, H);
+          ctx.lineTo(0, H);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ambientFlames.forEach(f => {
+          const r = 10 + Math.sin(f.a) * 2;
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r * 2.6);
+          grad.addColorStop(0, `rgba(${f.hue},0.65)`);
+          grad.addColorStop(1, `rgba(${f.hue},0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, r * 2.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(${f.hue},0.82)`;
+          ctx.beginPath();
+          ctx.ellipse(f.x, f.y, r * 0.7, r, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      function drawStone(x, y, w, h) {
+        const grad = ctx.createLinearGradient(x, y, x, y + h);
+        grad.addColorStop(0, "#7b8097");
+        grad.addColorStop(1, "#3b3e50");
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+        ctx.fillStyle = "rgba(255,255,255,0.08)";
+        for (let i = 8; i < w; i += 26) ctx.fillRect(x + i, y + 4 + ((i / 7) % 2) * 2, 14, 3);
+      }
+
+      function drawHazards() {
+        hazards.forEach(h => {
+          if (h.type === "spikes") {
+            ctx.fillStyle = "#c5c7d5";
+            const count = Math.max(3, Math.floor(h.w / 20));
+            for (let i = 0; i < count; i++) {
+              const px = h.x + i * (h.w / count);
+              ctx.beginPath();
+              ctx.moveTo(px, h.y + h.h);
+              ctx.lineTo(px + h.w / count / 2, h.y);
+              ctx.lineTo(px + h.w / count, h.y + h.h);
+              ctx.closePath();
+              ctx.fill();
+            }
+          } else if (h.type === "acid") {
+            ctx.fillStyle = "#50ff8e";
+            ctx.globalAlpha = 0.25;
+            ctx.fillRect(h.x, h.y, h.w, h.h);
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = "#8cffb2";
+            for (let i = 0; i < h.w; i += 16) {
+              const yy = h.y + Math.sin((i * 0.14) + h.t * 6) * 3;
+              ctx.beginPath();
+              ctx.arc(h.x + i, yy, 4 + Math.sin((i * 0.2) + h.t * 5), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (h.type === "saw") {
+            const cx = h.x + h.w / 2, cy = h.y + h.h / 2;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(h.t * 4);
+            ctx.fillStyle = "#bcc1d8";
+            ctx.beginPath();
+            for (let i = 0; i < 16; i++) {
+              const a = i / 16 * Math.PI * 2;
+              const r = i % 2 ? h.w * 0.34 : h.w * 0.48;
+              ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "#4a4d64";
+            ctx.beginPath();
+            ctx.arc(0, 0, h.w * 0.18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        });
+      }
+
+      function drawPlatformsAndSolids() {
+        currentLevelData.solids.forEach(r => drawStone(r.x, r.y, r.w, r.h));
+        movingPlatforms.forEach(p => drawStone(p.x, p.y, p.w, p.h));
+      }
+
+      function drawBlocks() {
+        blocks.forEach(b => {
+          const cx = b.x + b.size / 2, cy = b.y + b.size / 2;
+          ctx.save();
+          ctx.translate(cx, cy);
+          const extraSpin = b.spinning > 0 ? Math.sin((1 - b.spinning) * Math.PI) * 0.15 : 0;
+          ctx.rotate(b.angleIndex * Math.PI / 2 + extraSpin);
+          ctx.translate(-b.size / 2, -b.size / 2);
+
+          ctx.shadowColor = "rgba(132,246,255,0.7)";
+          ctx.shadowBlur = 24;
+          const grad = ctx.createLinearGradient(0, 0, b.size, b.size);
+          grad.addColorStop(0, "#60657e");
+          grad.addColorStop(1, "#2a2d3d");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, b.size, b.size);
+          ctx.shadowBlur = 0;
+
+          ctx.strokeStyle = "rgba(132,246,255,0.6)";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(1.5, 1.5, b.size - 3, b.size - 3);
+
+          ctx.strokeStyle = "rgba(132,246,255,0.75)";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.rect(16, 16, b.size - 32, b.size - 32);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(26, 26);
+          ctx.lineTo(b.size - 26, 26);
+          ctx.lineTo(b.size - 26, b.size - 26);
+          ctx.lineTo(26, b.size - 26);
+          ctx.closePath();
+          ctx.strokeStyle = "rgba(226,167,255,0.35)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(132,246,255,0.9)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(20, 64); ctx.lineTo(46, 64);
+          ctx.moveTo(82, 20); ctx.lineTo(82, 46);
+          ctx.moveTo(108, 64); ctx.lineTo(82, 64);
+          ctx.moveTo(82, 108); ctx.lineTo(82, 82);
+          ctx.stroke();
+
+          b.walls.forEach(r => drawStone(r.x, r.y, r.w, r.h));
+          ctx.restore();
+        });
+      }
+
+      function drawGoal() {
+        const g = bodyGoal;
+        const pulse = 1 + Math.sin(g.pulse) * 0.06;
+        ctx.save();
+        ctx.translate(g.x + g.w / 2, g.y + g.h / 2);
+        ctx.scale(pulse, pulse);
+
+        ctx.shadowColor = "rgba(147,255,155,0.55)";
+        ctx.shadowBlur = 28;
+        ctx.fillStyle = "#cfcabf";
+        ctx.fillRect(-8, -8, 16, 54);
+        ctx.fillRect(-18, 10, 36, 10);
+        ctx.fillRect(-22, 34, 10, 28);
+        ctx.fillRect(12, 34, 10, 28);
+        ctx.fillRect(-24, -10, 48, 14);
+
+        ctx.fillStyle = "#f3efe9";
+        ctx.beginPath();
+        ctx.arc(0, -24, 22, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#18151f";
+        ctx.beginPath();
+        ctx.arc(-8, -28, 4, 0, Math.PI * 2);
+        ctx.arc(8, -28, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawPlayer() {
+        const p = player;
+        const bobY = Math.sin(p.bob * 10) * (p.onGround ? 1.5 : 0.4);
+        const blink = Math.sin(p.eye * 0.9) > 0.96 ? 0.2 : 1;
+        const leg = Math.sin(p.walkCycle) * 7;
+
+        ctx.save();
+        ctx.translate(p.x + p.w / 2, p.y + p.h / 2 + bobY);
+        if (p.dead) ctx.globalAlpha = 0.2;
+
+        ctx.shadowColor = "rgba(255,255,255,0.2)";
+        ctx.shadowBlur = 10;
+
+        ctx.fillStyle = "#f5f3ef";
+        ctx.beginPath();
+        ctx.ellipse(0, -8, 18, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#d9d4cc";
+        ctx.fillRect(-10, 0, 20, 8);
+
+        ctx.fillStyle = "#15131a";
+        ctx.save();
+        ctx.scale(1, blink);
+        ctx.beginPath();
+        ctx.arc(-7, -10, 3.2, 0, Math.PI * 2);
+        ctx.arc(7, -10, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(0, -1, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#d5d0c8";
+        ctx.fillRect(-4, 8, 8, 12);
+
+        ctx.strokeStyle = "#d5d0c8";
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-4, 12); ctx.lineTo(-14, 18 + Math.sin(p.walkCycle) * 2);
+        ctx.moveTo(4, 12); ctx.lineTo(14, 18 - Math.sin(p.walkCycle) * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-2, 20); ctx.lineTo(-8, 32 + leg * 0.2);
+        ctx.moveTo(2, 20); ctx.lineTo(8, 32 - leg * 0.2);
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.globalCompositeOperation = "lighter";
+        const ag = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
+        ag.addColorStop(0, "rgba(132,246,255,0.18)");
+        ag.addColorStop(1, "rgba(132,246,255,0)");
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        particles.forEach(p => {
+          ctx.save();
+          ctx.globalAlpha = p.life / p.maxLife;
+          ctx.shadowColor = `rgba(${p.color},1)`;
+          ctx.shadowBlur = p.glow;
+          ctx.fillStyle = `rgba(${p.color},0.95)`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      function drawGesture() {
+        if (!mouse.down) return;
+        const x = Math.min(mouse.startX, mouse.x);
+        const y = Math.min(mouse.startY, mouse.y);
+        const w = Math.abs(mouse.x - mouse.startX);
+        const h = Math.abs(mouse.y - mouse.startY);
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(132,246,255,0.8)";
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y, w, h);
+        ctx.restore();
+      }
+
+      function render() {
+        drawBackground();
+        drawPlatformsAndSolids();
+        drawHazards();
+        drawBlocks();
+        drawGoal();
+        drawPlayer();
+        drawParticles();
+        drawGesture();
+      }
+
+      function loop(ts) {
+        const dt = clamp((ts - lastTime) / 1000, 0, 0.04);
+        lastTime = ts;
+
+        if (running) {
+          updateAmbient(dt);
+          updatePlayer(dt);
+          updateParticles(dt);
+        } else {
+          updateAmbient(dt);
+          updateParticles(dt);
+        }
+
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("keydown", (e) => {
+        keys[e.key] = true;
+        if (e.key === "r" || e.key === "R") restartLevel();
+        if (
+          overlay.classList.contains("show") &&
+          ["ArrowLeft", "ArrowRight", "ArrowUp", "a", "A", "d", "D", "w", "W", " "].includes(e.key)
+        ) {
+          hideOverlay();
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys[e.key] = false;
+      });
+
+      canvas.addEventListener("mousedown", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        mouse.down = true;
+        mouse.x = mouse.startX = e.clientX - rect.left;
+        mouse.y = mouse.startY = e.clientY - rect.top;
+      });
+
+      canvas.addEventListener("mousemove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        mouse.x = e.clientX - rect.left;
+        mouse.y = e.clientY - rect.top;
+      });
+
+      window.addEventListener("mouseup", (e) => {
+        if (!mouse.down) return;
+        const rect = canvas.getBoundingClientRect();
+        mouse.endX = e.clientX - rect.left;
+        mouse.endY = e.clientY - rect.top;
+        mouse.down = false;
+        tryGestureRotate();
+      });
+
+      startBtn.addEventListener("click", () => {
+        if (overlay.classList.contains("show")) hideOverlay();
+        else running = true;
+      });
+
+      restartBtn.addEventListener("click", restartLevel);
+
+      nextBtn.addEventListener("click", () => {
+        if (currentLevel < levels.length - 1) loadLevel(currentLevel + 1);
+        else loadLevel(levels.length - 1);
+      });
+
+      muteBtn.addEventListener("click", () => {
+        muted = !muted;
+        muteBtn.textContent = `Mute: ${muted ? "On" : "Off"}`;
+      });
+
+      loadLevel(0);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

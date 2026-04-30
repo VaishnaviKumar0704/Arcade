@@ -44,10 +44,10 @@ button:disabled {
 }
 
 .layout {
-  max-width: 1400px;
+  max-width: 1500px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
   gap: 20px;
   align-items: start;
 }
@@ -100,17 +100,21 @@ button:disabled {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(80px, 1fr));
   gap: 12px;
-  max-width: min(92vw, 760px);
+  max-width: min(96vw, 900px);
   margin: 0 auto;
+}
+
+.grid-8 {
+  grid-template-columns: repeat(8, minmax(60px, 1fr));
+  gap: 10px;
 }
 
 .tile {
   position: relative;
   aspect-ratio: 1 / 1;
-  min-height: 120px;
-  border-radius: 20px;
+  min-height: 92px;
+  border-radius: 18px;
   overflow: hidden;
   border: 1px solid rgba(50, 25, 10, 0.9);
 }
@@ -147,12 +151,12 @@ button:disabled {
 }
 
 .entity {
-  font-size: clamp(28px, 3vw, 38px);
+  font-size: clamp(24px, 2.4vw, 36px);
 }
 
 .agent {
   position: absolute;
-  font-size: clamp(26px, 2.8vw, 34px);
+  font-size: clamp(24px, 2.4vw, 34px);
   z-index: 3;
 }
 
@@ -218,32 +222,6 @@ button:disabled {
   flex-wrap: wrap;
 }
 
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-
-  .topbar h1 {
-    font-size: 30px;
-  }
-
-  .grid {
-    max-width: 100%;
-  }
-
-  .tile {
-    min-height: 90px;
-  }
-}
-
-.grid-8 {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(60px, 1fr));
-  gap: 10px;
-  max-width: min(96vw, 900px);
-  margin: 0 auto;
-}
-
 .gold-banner {
   position: fixed;
   top: 24px;
@@ -266,9 +244,87 @@ button:disabled {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
+/* AI Assistant */
+.ai-panel {
+  border: 1px solid rgba(255, 215, 120, 0.25);
+}
+
+.ai-note {
+  font-size: 0.85rem;
+  opacity: 0.85;
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+
+.ai-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.ai-loading {
+  font-size: 0.85rem;
+  margin: 8px 0;
+  opacity: 0.8;
+}
+
+.ai-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.ai-message {
+  padding: 10px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.ai-assistant {
+  background: rgba(255, 255, 255, 0.08);
+  border-left: 3px solid #ffd166;
+}
+
+.ai-user {
+  background: rgba(255, 209, 102, 0.15);
+  border-left: 3px solid #ffb703;
+}
+
 @media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar h1 {
+    font-size: 30px;
+  }
+
+  .grid {
+    max-width: 100%;
+  }
+
   .grid-8 {
     grid-template-columns: repeat(8, minmax(36px, 1fr));
     gap: 6px;
+  }
+
+  .tile {
+    min-height: 58px;
+    border-radius: 12px;
+  }
+
+  .coord {
+    font-size: 8px;
+    top: 5px;
+    left: 5px;
+  }
+
+  .label {
+    font-size: 7px;
+    padding: 2px 4px;
   }
 }
